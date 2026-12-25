@@ -1,0 +1,5 @@
+[workspace]
+resolver = "2"
+members = ["noted-core"]
+exclude = ["src-tauri"]
+default-members = ["noted-core"]

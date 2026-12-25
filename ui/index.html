@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>noted</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='10' fill='%23161614'/%3E%3Cpath d='M9 14v4M13 11v10M17 8v16M21 12v8M25 14v4' stroke='%23F5F5F3' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Albert Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --bg-canvas: #F5F5F3;
+      --bg-surface: #FFFFFF;
+      --bg-recessed: #EBEBE7;
+
+      --ink-primary: #161614;
+      --ink-secondary: #5A5955;
+      --ink-muted: #706F6A;
+
+      --card-shadow: 0 2px 10px -2px rgba(22, 22, 20, 0.045), 0 1px 2px rgba(22, 22, 20, 0.025);
+      --card-shadow-hover: 0 8px 22px -8px rgba(22, 22, 20, 0.09), 0 1px 3px rgba(22, 22, 20, 0.03);
+
+      --cat-idea-bg: #F5ECE4;
+      --cat-idea-ink: #8E4A24;
+
+      --cat-call-bg: #E9F2EC;
+      --cat-call-ink: #256145;
+
+      --cat-craft-bg: #EAF0F6;
+      --cat-craft-ink: #2D567E;
+
+      --cat-studio-bg: #F0EEE8;
+      --cat-studio-ink: #5C4E3C;
+
+      --wave-idle: #DFDFDA;
+      --accent-live: #3A875F;
+      --accent-rec: #C4492D;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    html, body {
+      background-color: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-family: "Albert Sans", system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100dvh;
+      caret-color: var(--ink-primary);
+    }
+
+    ::selection {
+      background-color: #E2E0D8;
+      color: var(--ink-primary);
+    }
+
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    :where(a:any-link, button, input, textarea):focus-visible {
+      outline: 2px solid var(--ink-primary);
+      outline-offset: 2px;
+    }
+
+    .day-strip {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+      mask-image: linear-gradient(to right, transparent 0%, #000 18px, #000 calc(100% - 14px), transparent 100%);
+      -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 18px, #000 calc(100% - 14px), transparent 100%);
+    }
+    .day-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .note-card {
+      background-color: var(--bg-surface);
+      box-shadow: var(--card-shadow);
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease;
+    }
+    .note-card:hover {
+      transform: translateY(-1.5px);
+      box-shadow: var(--card-shadow-hover);
+    }
+
+    .note-card[data-cat="idea"] { --cat-bg: var(--cat-idea-bg); --cat-ink: var(--cat-idea-ink); }
+    .note-card[data-cat="call"] { --cat-bg: var(--cat-call-bg); --cat-ink: var(--cat-call-ink); }
+    .note-card[data-cat="craft"] { --cat-bg: var(--cat-craft-bg); --cat-ink: var(--cat-craft-ink); }
+    .note-card[data-cat="studio"] { --cat-bg: var(--cat-studio-bg); --cat-ink: var(--cat-studio-ink); }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    @keyframes recPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+    .rec-dot {
+      animation: recPulse 1.4s ease-in-out infinite;
+    }
+
+    @keyframes trayReveal {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .tray-enter {
+      animation: trayReveal 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .bottom-nav {
+      background-color: rgba(245, 245, 243, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 -1px 0 rgba(22, 22, 20, 0.06);
+    }
+
+    dialog.noted-dialog {
+      background-color: var(--bg-surface);
+      color: var(--ink-primary);
+      border: 0;
+      border-radius: 24px;
+      padding: 24px;
+      width: min(92vw, 460px);
+      box-shadow: 0 24px 60px -12px rgba(22, 22, 20, 0.22);
+    }
+    dialog.noted-dialog::backdrop {
+      background-color: rgba(22, 22, 20, 0.32);
+      backdrop-filter: blur(3px);
+    }
+
+    input[type="search"]::-webkit-search-cancel-button {
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <a href="#main-content" class="visually-hidden fixed top-3 left-3 z-50 rounded-full bg-[#161614] px-4 py-2 text-sm font-medium text-white">
+    Skip to notes
+  </a>
+
+  <div id="sr-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+  <div class="mx-auto max-w-[780px] px-5 sm:px-8 pt-6 sm:pt-8 pb-32">
+
+    <!-- Top Header -->
+    <header class="flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 shrink-0">
+        <span class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white" style="box-shadow: var(--card-shadow);" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M5 10v4"/>
+            <path d="M9 7v10"/>
+            <path d="M13 4v16"/>
+            <path d="M17 8v8"/>
+            <path d="M21 11v2"/>
+          </svg>
+        </span>
+        <span class="text-[20px] font-semibold tracking-[-0.03em]">noted</span>
+      </div>
+
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="relative flex items-center">
+          <svg aria-hidden="true" class="pointer-events-none absolute left-3.5 text-[#706F6A]" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7"/>
+            <path d="m20 20-3.5-3.5"/>
+          </svg>
+          <label for="top-search" class="visually-hidden">Search recordings</label>
+          <input
+            id="top-search"
+            type="search"
+            autocomplete="off"
+            placeholder="Search"
+            class="h-10 w-[124px] sm:w-[210px] rounded-full pl-9 pr-8 text-[13.5px] font-medium placeholder:text-[#706F6A] transition-all focus:w-[158px] sm:focus:w-[248px]"
+            style="background-color: var(--bg-recessed); color: var(--ink-primary);"
+          >
+          <button
+            id="search-clear"
+            type="button"
+            hidden
+            aria-label="Clear search"
+            class="absolute right-2 inline-flex h-6 w-6 items-center justify-center rounded-full text-[#5A5955] hover:bg-black/5"
+          >
+            <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <path d="M18 6 6 18"/>
+              <path d="m6 6 12 12"/>
+            </svg>
+          </button>
+        </div>
+
+        <button
+          id="wake-toggle"
+          type="button"
+          aria-pressed="true"
+          aria-label="Toggle wake word listening"
+          class="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-white px-3.5 text-[13px] font-medium transition-colors hover:bg-[#EFEFED]"
+          style="box-shadow: var(--card-shadow); color: var(--ink-primary);"
+        >
+          <span id="wake-dot" class="inline-block h-2 w-2 rounded-full" style="background-color: var(--accent-live);" aria-hidden="true"></span>
+          <span id="wake-text">“noted”</span>
+        </button>
+
+        <button
+          id="settings-btn"
+          type="button"
+          aria-label="Models and settings"
+          class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white transition-colors hover:bg-[#EFEFED]"
+          style="box-shadow: var(--card-shadow); color: var(--ink-primary);"
+        >
+          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" x2="20" y1="8" y2="8"/>
+            <line x1="4" x2="20" y1="16" y2="16"/>
+            <circle cx="9" cy="8" r="2.2" fill="white"/>
+            <circle cx="15" cy="16" r="2.2" fill="white"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Scrollable Horizontal Day Strip -->
+    <div class="mt-6" role="region" aria-label="Days">
+      <div id="day-strip" class="day-strip flex items-center gap-1.5 overflow-x-auto py-1 -mx-3 px-4"></div>
+    </div>
+
+    <main id="main-content" tabindex="-1" class="mt-6 outline-none">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div class="flex items-baseline gap-2.5">
+          <h1 id="day-heading" class="text-[24px] font-semibold tracking-[-0.025em] leading-tight">Today</h1>
+          <span id="notes-count" class="tabular text-[13px] font-medium" style="color: var(--ink-muted);">0 notes</span>
+        </div>
+
+        <div id="category-filters" class="flex flex-wrap items-center gap-1" role="group" aria-label="Filter by category">
+          <button type="button" data-filter="all" aria-pressed="true" class="filter-chip inline-flex h-8 items-center rounded-full px-3 text-[12.5px] font-medium transition-colors">All</button>
+          <button type="button" data-filter="idea" aria-pressed="false" class="filter-chip inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium transition-colors">
+            <span class="h-1.5 w-1.5 rounded-full" style="background-color: var(--cat-idea-ink);" aria-hidden="true"></span>
+            Ideas
+          </button>
+          <button type="button" data-filter="call" aria-pressed="false" class="filter-chip inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium transition-colors">
+            <span class="h-1.5 w-1.5 rounded-full" style="background-color: var(--cat-call-ink);" aria-hidden="true"></span>
+            Calls
+          </button>
+          <button type="button" data-filter="craft" aria-pressed="false" class="filter-chip inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium transition-colors">
+            <span class="h-1.5 w-1.5 rounded-full" style="background-color: var(--cat-craft-ink);" aria-hidden="true"></span>
+            Craft
+          </button>
+          <button type="button" data-filter="studio" aria-pressed="false" class="filter-chip inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium transition-colors">
+            <span class="h-1.5 w-1.5 rounded-full" style="background-color: var(--cat-studio-ink);" aria-hidden="true"></span>
+            Studio
+          </button>
+        </div>
+      </div>
+
+      <ul id="notes-grid" role="list" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></ul>
+
+      <div id="empty-state" hidden class="rounded-[22px] bg-white px-6 py-14 text-center" style="box-shadow: var(--card-shadow);">
+        <p id="empty-title" class="text-[15px] font-semibold">No recordings</p>
+        <p id="empty-sub" class="mt-1 text-[13.5px]" style="color: var(--ink-secondary);">Say “noted” or tap Capture below.</p>
+      </div>
+    </main>
+  </div>
+
+  <!-- In-Place Capture Composer Tray -->
+  <div id="capture-tray" hidden class="tray-enter fixed bottom-[86px] left-1/2 z-40 w-[min(92vw,520px)] -translate-x-1/2 rounded-[24px] bg-white p-4 sm:p-5" style="box-shadow: 0 16px 40px -10px rgba(22, 22, 20, 0.16), 0 2px 6px rgba(22, 22, 20, 0.04);">
+    <div class="flex items-center justify-between gap-2 mb-2.5">
+      <div class="flex items-center gap-2">
+        <span class="rec-dot inline-block h-2 w-2 rounded-full" style="background-color: var(--accent-rec);" aria-hidden="true"></span>
+        <span class="text-[13px] font-semibold">Listening</span>
+      </div>
+      <span id="capture-timer" class="tabular text-[12.5px] font-medium" style="color: var(--ink-muted);">0:00</span>
+    </div>
+
+    <label for="capture-input" class="visually-hidden">Recording transcript</label>
+    <textarea
+      id="capture-input"
+      rows="2"
+      placeholder="Speak or write a note…"
+      class="w-full resize-none bg-transparent text-[14.5px] leading-relaxed outline-none placeholder:text-[#8A8984]"
+    ></textarea>
+
+    <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-1" role="group" aria-label="Category">
+        <button type="button" data-capture-cat="idea" class="capture-cat-btn h-8 rounded-full px-3 text-[12px] font-medium transition-colors">Idea</button>
+        <button type="button" data-capture-cat="call" class="capture-cat-btn h-8 rounded-full px-3 text-[12px] font-medium transition-colors">Call</button>
+        <button type="button" data-capture-cat="craft" class="capture-cat-btn h-8 rounded-full px-3 text-[12px] font-medium transition-colors">Craft</button>
+        <button type="button" data-capture-cat="studio" class="capture-cat-btn h-8 rounded-full px-3 text-[12px] font-medium transition-colors">Studio</button>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="capture-cancel" type="button" class="h-9 rounded-full px-3.5 text-[13px] font-medium hover:bg-black/5" style="color: var(--ink-secondary);">
+          Cancel
+        </button>
+        <button id="capture-save" type="button" class="h-9 rounded-full bg-[#161614] px-4 text-[13px] font-semibold text-white transition-transform active:scale-95">
+          Save
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Native <dialog> for On-Device Model Setup & Audio Retention Settings -->
+  <dialog id="settings-dialog" class="noted-dialog" aria-labelledby="settings-dialog-title">
+    <div class="flex items-center justify-between gap-4 mb-5">
+      <h2 id="settings-dialog-title" class="text-[18px] font-semibold tracking-[-0.02em]">Models & Settings</h2>
+      <button id="settings-close" type="button" aria-label="Close settings" class="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-black/5" style="color: var(--ink-secondary);">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="space-y-3" id="models-list"></div>
+
+    <div class="mt-6 rounded-[18px]" style="background-color: var(--bg-canvas); padding: 16px;">
+      <label for="keep-audio-toggle" class="flex items-center justify-between gap-4 cursor-pointer">
+        <span>
+          <span class="block text-[14px] font-semibold">Keep raw audio</span>
+          <span class="block text-[12.5px] mt-0.5" style="color: var(--ink-secondary);">Preserve original WAV files after transcription.</span>
+        </span>
+        <input id="keep-audio-toggle" type="checkbox" checked class="h-5 w-5 accent-[#161614] cursor-pointer">
+      </label>
+    </div>
+  </dialog>
+
+  <!-- Proper Bottom Navigation Bar: ONLY Capture centered alone -->
+  <nav aria-label="Primary" class="bottom-nav fixed bottom-0 inset-x-0 z-40">
+    <div class="mx-auto flex max-w-[780px] items-center justify-center px-5 py-3.5">
+      <button
+        id="capture-btn"
+        type="button"
+        aria-pressed="false"
+        class="inline-flex h-12 min-w-[144px] items-center justify-center gap-2.5 rounded-full bg-[#161614] px-6 text-[14px] font-semibold text-white transition-transform hover:scale-[1.015] active:scale-[0.98]"
+        style="box-shadow: 0 8px 20px -6px rgba(22, 22, 20, 0.32);"
+      >
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+          <line x1="12" x2="12" y1="19" y2="22"/>
+        </svg>
+        <span id="capture-btn-label">Capture</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    (() => {
+      const tauriCore = window.__TAURI__?.core;
+      const tauriEvent = window.__TAURI__?.event;
+      const isTauri = Boolean(tauriCore && typeof tauriCore.invoke === 'function');
+
+      const CATEGORIES = {
+        idea: {
+          label: 'Idea',
+          svg: `<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>`
+        },
+        call: {
+          label: 'Call',
+          svg: `<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>`
+        },
+        craft: {
+          label: 'Craft',
+          svg: `<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/></svg>`
+        },
+        studio: {
+          label: 'Studio',
+          svg: `<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>`
+        }
+      };
+
+      // Build 10-day rolling calendar window ending Today
+      function buildDays(count = 10) {
+        const out = [];
+        const now = new Date();
+        const shortFmt = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
+        const dateFmt = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric' });
+        const fullFmt = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'short' });
+
+        for (let offset = count - 1; offset >= 0; offset--) {
+          const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset);
+          const startMs = d.getTime();
+          const endMs = startMs + 86_400_000;
+          const isToday = offset === 0;
+          out.push({
+            key: isToday ? 'today' : `d-${offset}`,
+            short: isToday ? 'Today' : (offset <= 4 ? shortFmt.format(d) : dateFmt.format(d)),
+            full: isToday ? 'Today' : fullFmt.format(d),
+            startMs,
+            endMs
+          });
+        }
+        return out;
+      }
+
+      const DAYS = buildDays(10);
+      const todayDay = DAYS[DAYS.length - 1];
+      const yestDay = DAYS[DAYS.length - 2];
+
+      // Browser-only preview fallback notes (used only when outside Tauri runtime)
+      let previewNotes = [
+        {
+          id: 'n1', started_at: todayDay.startMs + 9 * 3600_000 + 42 * 60_000, duration_ms: 14_000,
+          category: 'idea', status: 'transcribed',
+          raw_text: 'Ceramic mug glaze idea. Try matte iron oxide slip over raw stoneware before the second firing.',
+          edited_text: null, waveform: [34, 62, 48, 86, 52, 74, 92, 40, 68, 80, 44, 58, 36, 28]
+        },
+        {
+          id: 'n2', started_at: todayDay.startMs + 11 * 3600_000 + 15 * 60_000, duration_ms: 19_000,
+          category: 'call', status: 'transcribed',
+          raw_text: 'Call Sam about studio lease. Ask if the north-facing corner unit includes weekend freight elevator access.',
+          edited_text: null, waveform: [28, 54, 78, 60, 90, 46, 72, 84, 52, 66, 40, 74, 48, 32]
+        },
+        {
+          id: 'n3', started_at: todayDay.startMs + 14 * 3600_000 + 8 * 60_000, duration_ms: 9_000,
+          category: 'craft', status: 'transcribed',
+          raw_text: 'Linen notebook paper weight. Check 120gsm uncoated cotton stock for the pocket edition.',
+          edited_text: null, waveform: [42, 70, 56, 44, 82, 64, 38, 76, 50, 62, 34, 46, 30, 24]
+        },
+        {
+          id: 'n4', started_at: todayDay.startMs + 16 * 3600_000 + 25 * 60_000, duration_ms: 23_000,
+          category: 'studio', status: 'transcribed',
+          raw_text: 'Autumn gallery lighting warmth. Keep the north wall spots at 2700K warm dimming so the raw clay tones stay soft.',
+          edited_text: null, waveform: [36, 48, 84, 72, 58, 94, 66, 44, 78, 60, 86, 52, 40, 30]
+        },
+        {
+          id: 'n5', started_at: yestDay.startMs + 10 * 3600_000 + 12 * 60_000, duration_ms: 12_000,
+          category: 'craft', status: 'transcribed',
+          raw_text: 'Natural oak plinth finish. Two thin coats of matte tung oil instead of polyurethane to keep the grain open.',
+          edited_text: null, waveform: [30, 64, 52, 78, 44, 68, 88, 50, 60, 42, 54, 36, 28, 22]
+        }
+      ];
+
+      let previewModels = [
+        { id: 'silero-vad', name: 'Silero VAD', description: 'Detects speech start and pause boundaries locally.', expected_bytes: 2_327_524, remote_bytes: null, installed: false },
+        { id: 'whisper-tiny-en', name: 'Whisper tiny.en', description: 'On-device English speech-to-text transcription.', expected_bytes: 113_000_000, remote_bytes: null, installed: false }
+      ];
+
+      let settings = { keep_audio_after_transcription: true, enable_denoiser: false, wake_word_enabled: true };
+      let currentNotes = [];
+      let selectedDayKey = 'today';
+      let activeCategory = 'all';
+      let searchQuery = '';
+      let playingId = null;
+      let playElapsed = 0;
+      let playInterval = null;
+      let isCapturing = false;
+      let captureCategory = 'idea';
+      let captureSeconds = 0;
+      let captureTimerId = null;
+
+      const srAnnouncer = document.getElementById('sr-announcer');
+      const dayStrip = document.getElementById('day-strip');
+      const dayHeading = document.getElementById('day-heading');
+      const notesCount = document.getElementById('notes-count');
+      const notesGrid = document.getElementById('notes-grid');
+      const emptyState = document.getElementById('empty-state');
+      const emptyTitle = document.getElementById('empty-title');
+      const emptySub = document.getElementById('empty-sub');
+
+      const topSearch = document.getElementById('top-search');
+      const searchClear = document.getElementById('search-clear');
+      const wakeToggle = document.getElementById('wake-toggle');
+      const wakeDot = document.getElementById('wake-dot');
+      const wakeText = document.getElementById('wake-text');
+
+      const settingsBtn = document.getElementById('settings-btn');
+      const settingsDialog = document.getElementById('settings-dialog');
+      const settingsClose = document.getElementById('settings-close');
+      const modelsList = document.getElementById('models-list');
+      const keepAudioToggle = document.getElementById('keep-audio-toggle');
+
+      const captureBtn = document.getElementById('capture-btn');
+      const captureBtnLabel = document.getElementById('capture-btn-label');
+      const captureTray = document.getElementById('capture-tray');
+      const captureTimer = document.getElementById('capture-timer');
+      const captureInput = document.getElementById('capture-input');
+      const captureCancel = document.getElementById('capture-cancel');
+      const captureSave = document.getElementById('capture-save');
+
+      function announce(msg) {
+        srAnnouncer.textContent = '';
+        requestAnimationFrame(() => { srAnnouncer.textContent = msg; });
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, (c) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
+      }
+
+      function formatDuration(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+      }
+
+      function formatBytes(bytes) {
+        if (!bytes) return 'Unknown size';
+        const mb = bytes / (1024 * 1024);
+        return mb >= 10 ? `${Math.round(mb)} MB` : `${mb.toFixed(1)} MB`;
+      }
+
+      function formatTime(ms) {
+        const d = new Date(ms);
+        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      }
+
+      function splitTitleAndBody(text) {
+        const trimmed = (text || '').trim();
+        if (!trimmed) return { title: 'Transcribing…', body: '' };
+        const dotIdx = trimmed.indexOf('. ');
+        if (dotIdx > 0 && dotIdx < 64) {
+          return { title: trimmed.slice(0, dotIdx), body: trimmed.slice(dotIdx + 2) };
+        }
+        const words = trimmed.split(/\s+/);
+        if (words.length <= 6) return { title: trimmed, body: '' };
+        return { title: words.slice(0, 5).join(' '), body: trimmed };
+      }
+
+      // --- Backend Data Adapter (Tauri IPC or Browser Preview) ---
+      async function fetchNotes() {
+        const day = DAYS.find((d) => d.key === selectedDayKey) || todayDay;
+        const cat = activeCategory === 'all' ? null : activeCategory;
+
+        if (isTauri) {
+          if (searchQuery) {
+            currentNotes = await tauriCore.invoke('search_notes', { query: searchQuery, category: cat, limit: 50 });
+          } else {
+            currentNotes = await tauriCore.invoke('list_notes', {
+              dayStartMs: day.startMs,
+              dayEndMs: day.endMs,
+              category: cat
+            });
+          }
+        } else {
+          const q = searchQuery.toLowerCase();
+          currentNotes = previewNotes.filter((n) => {
+            if (!q && (n.started_at < day.startMs || n.started_at >= day.endMs)) return false;
+            if (cat && n.category !== cat) return false;
+            if (q) {
+              const effective = (n.edited_text || n.raw_text).toLowerCase();
+              return effective.includes(q) || n.category.includes(q);
+            }
+            return true;
+          }).sort((a, b) => b.started_at - a.started_at);
+        }
+        renderNotes();
+      }
+
+      async function loadSettingsAndModels() {
+        if (isTauri) {
+          settings = await tauriCore.invoke('get_settings');
+        }
+        keepAudioToggle.checked = settings.keep_audio_after_transcription;
+        renderWakeUI();
+      }
+
+      async function refreshModelsUI() {
+        let models = previewModels;
+        if (isTauri) {
+          models = await tauriCore.invoke('get_models_status', { fetchRemoteSizes: false });
+        }
+        modelsList.innerHTML = models.map((m) => {
+          const sizeLabel = formatBytes(m.remote_bytes || m.expected_bytes);
+          return `
+            <div class="flex items-center justify-between gap-4 rounded-[18px] p-4" style="background-color: var(--bg-canvas);">
+              <div class="min-w-0">
+                <div class="flex items-baseline gap-2">
+                  <span class="text-[14px] font-semibold">${escapeHtml(m.name)}</span>
+                  <span class="tabular text-[12px] font-medium" style="color: var(--ink-muted);">${sizeLabel}</span>
+                </div>
+                <p class="mt-0.5 text-[12.5px]" style="color: var(--ink-secondary);">${escapeHtml(m.description)}</p>
+              </div>
+              <button
+                type="button"
+                data-download-model="${escapeHtml(m.id)}"
+                ${m.installed ? 'disabled' : ''}
+                class="h-9 shrink-0 rounded-full px-4 text-[12.5px] font-semibold transition-colors ${m.installed ? 'opacity-60' : ''}"
+                style="background-color: ${m.installed ? 'var(--bg-recessed)' : 'var(--ink-primary)'}; color: ${m.installed ? 'var(--ink-secondary)' : '#FFFFFF'};"
+              >
+                ${m.installed ? 'Installed' : 'Download'}
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      modelsList.addEventListener('click', async (e) => {
+        const btn = e.target.closest('button[data-download-model]');
+        if (!btn || btn.disabled) return;
+        const id = btn.dataset.downloadModel;
+        btn.disabled = true;
+        btn.textContent = 'Downloading…';
+        try {
+          if (isTauri) {
+            await tauriCore.invoke('download_model', { modelId: id });
+          } else {
+            await new Promise((r) => setTimeout(r, 400));
+            const target = previewModels.find((m) => m.id === id);
+            if (target) target.installed = true;
+          }
+          await refreshModelsUI();
+          announce(`Installed ${id}`);
+        } catch (err) {
+          btn.disabled = false;
+          btn.textContent = 'Retry';
+          announce(`Download failed: ${err?.message || err}`);
+        }
+      });
+
+      keepAudioToggle.addEventListener('change', async () => {
+        settings.keep_audio_after_transcription = keepAudioToggle.checked;
+        if (isTauri) {
+          settings = await tauriCore.invoke('update_settings', { settings });
+        }
+        announce(settings.keep_audio_after_transcription ? 'Keeping raw audio' : 'Deleting raw audio after transcription');
+      });
+
+      settingsBtn.addEventListener('click', async () => {
+        await refreshModelsUI();
+        settingsDialog.showModal();
+      });
+      settingsClose.addEventListener('click', () => settingsDialog.close());
+      settingsDialog.addEventListener('click', (e) => {
+        if (e.target === settingsDialog) settingsDialog.close();
+      });
+
+      // --- Day Strip ---
+      function renderDayStrip() {
+        dayStrip.innerHTML = DAYS.map((day) => {
+          const isSelected = day.key === selectedDayKey && !searchQuery;
+          return `
+            <button
+              type="button"
+              data-day="${day.key}"
+              aria-pressed="${isSelected}"
+              class="shrink-0 h-9 rounded-full px-4 text-[13px] font-medium transition-colors ${isSelected ? '' : 'hover:bg-[#EBEBE7]'}"
+              style="background-color: ${isSelected ? 'var(--ink-primary)' : 'transparent'}; color: ${isSelected ? '#FFFFFF' : 'var(--ink-secondary)'};"
+            >${day.short}</button>
+          `;
+        }).join('');
+      }
+
+      function scrollDayStripToToday(instant = false) {
+        requestAnimationFrame(() => {
+          if (instant) {
+            const prev = dayStrip.style.scrollBehavior;
+            dayStrip.style.scrollBehavior = 'auto';
+            dayStrip.scrollLeft = dayStrip.scrollWidth;
+            dayStrip.style.scrollBehavior = prev;
+          } else {
+            dayStrip.scrollLeft = dayStrip.scrollWidth;
+          }
+        });
+      }
+
+      window.addEventListener('resize', () => {
+        if (selectedDayKey === 'today') scrollDayStripToToday(true);
+      });
+
+      dayStrip.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-day]');
+        if (!btn) return;
+        selectedDayKey = btn.dataset.day;
+        if (searchQuery) {
+          searchQuery = '';
+          topSearch.value = '';
+          searchClear.hidden = true;
+        }
+        renderDayStrip();
+        fetchNotes();
+      });
+
+      // --- Wake Toggle ---
+      function renderWakeUI() {
+        wakeToggle.setAttribute('aria-pressed', String(settings.wake_word_enabled));
+        wakeDot.style.backgroundColor = settings.wake_word_enabled ? 'var(--accent-live)' : '#B8B7B2';
+        wakeText.textContent = settings.wake_word_enabled ? '“noted”' : 'Paused';
+      }
+
+      wakeToggle.addEventListener('click', async () => {
+        settings.wake_word_enabled = !settings.wake_word_enabled;
+        renderWakeUI();
+        if (isTauri) {
+          settings = await tauriCore.invoke('update_settings', { settings });
+        }
+      });
+
+      // --- Top Search ---
+      topSearch.addEventListener('input', (e) => {
+        searchQuery = e.target.value.trim();
+        searchClear.hidden = searchQuery.length === 0;
+        renderDayStrip();
+        fetchNotes();
+      });
+
+      searchClear.addEventListener('click', () => {
+        searchQuery = '';
+        topSearch.value = '';
+        searchClear.hidden = true;
+        renderDayStrip();
+        fetchNotes();
+        topSearch.focus();
+      });
+
+      // --- Category Chips ---
+      function renderFilterChips() {
+        document.querySelectorAll('.filter-chip').forEach((btn) => {
+          const isActive = btn.dataset.filter === activeCategory;
+          btn.setAttribute('aria-pressed', String(isActive));
+          btn.style.backgroundColor = isActive ? 'var(--ink-primary)' : 'transparent';
+          btn.style.color = isActive ? '#FFFFFF' : 'var(--ink-secondary)';
+        });
+      }
+
+      document.getElementById('category-filters').addEventListener('click', (e) => {
+        const btn = e.target.closest('.filter-chip');
+        if (!btn) return;
+        activeCategory = btn.dataset.filter;
+        renderFilterChips();
+        fetchNotes();
+      });
+
+      // --- Capture ---
+      function renderCaptureCatButtons() {
+        document.querySelectorAll('.capture-cat-btn').forEach((btn) => {
+          const selected = btn.dataset.captureCat === captureCategory;
+          btn.setAttribute('aria-pressed', String(selected));
+          btn.style.backgroundColor = selected ? 'var(--ink-primary)' : 'var(--bg-recessed)';
+          btn.style.color = selected ? '#FFFFFF' : 'var(--ink-secondary)';
+        });
+      }
+
+      document.querySelectorAll('.capture-cat-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          captureCategory = btn.dataset.captureCat;
+          renderCaptureCatButtons();
+        });
+      });
+
+      async function openCapture() {
+        isCapturing = true;
+        captureSeconds = 0;
+        captureInput.value = '';
+        captureTimer.textContent = '0:00';
+        captureCategory = 'idea';
+        renderCaptureCatButtons();
+        captureTray.hidden = false;
+        captureBtn.setAttribute('aria-pressed', 'true');
+        captureBtn.style.backgroundColor = 'var(--accent-rec)';
+        captureBtnLabel.textContent = 'Stop';
+        captureInput.focus();
+
+        if (isTauri) {
+          try { await tauriCore.invoke('start_capture', { category: captureCategory }); } catch {}
+        }
+
+        captureTimerId = setInterval(() => {
+          captureSeconds += 1;
+          captureTimer.textContent = formatDuration(captureSeconds);
+        }, 1000);
+      }
+
+      async function closeCapture() {
+        isCapturing = false;
+        clearInterval(captureTimerId);
+        captureTray.hidden = true;
+        captureBtn.setAttribute('aria-pressed', 'false');
+        captureBtn.style.backgroundColor = 'var(--ink-primary)';
+        captureBtnLabel.textContent = 'Capture';
+        if (isTauri) {
+          try { await tauriCore.invoke('stop_capture'); } catch {}
+        }
+      }
+
+      async function saveCapture() {
+        const raw = captureInput.value.trim();
+        const durationMs = Math.max(4, captureSeconds || Math.round(raw.length / 11)) * 1000;
+        await closeCapture();
+        if (!raw) return;
+
+        if (isTauri) {
+          await tauriCore.invoke('create_quick_note', { text: raw, category: captureCategory, durationMs });
+        } else {
+          previewNotes.unshift({
+            id: 'n' + Date.now(),
+            started_at: Date.now(),
+            duration_ms: durationMs,
+            category: captureCategory,
+            status: 'transcribed',
+            raw_text: raw,
+            edited_text: null,
+            waveform: Array.from({ length: 14 }, () => Math.floor(28 + Math.random() * 64))
+          });
+        }
+        selectedDayKey = 'today';
+        activeCategory = 'all';
+        searchQuery = '';
+        topSearch.value = '';
+        searchClear.hidden = true;
+        renderDayStrip();
+        renderFilterChips();
+        await fetchNotes();
+        scrollDayStripToToday();
+      }
+
+      captureBtn.addEventListener('click', () => (isCapturing ? saveCapture() : openCapture()));
+      captureCancel.addEventListener('click', closeCapture);
+      captureSave.addEventListener('click', saveCapture);
+
+      // --- Playback ---
+      function togglePlay(noteId) {
+        const note = currentNotes.find((n) => n.id === noteId);
+        if (!note) return;
+        const durSec = Math.max(1, Math.round(note.duration_ms / 1000));
+
+        if (playingId === noteId) {
+          clearInterval(playInterval);
+          playingId = null;
+          playElapsed = 0;
+          renderNotes();
+          return;
+        }
+        clearInterval(playInterval);
+        playingId = noteId;
+        playElapsed = 0;
+        renderNotes();
+
+        playInterval = setInterval(() => {
+          playElapsed += 0.25;
+          if (playElapsed >= durSec) {
+            clearInterval(playInterval);
+            playingId = null;
+            playElapsed = 0;
+          }
+          renderNotes();
+        }, 250);
+      }
+
+      // --- Render Cards ---
+      function renderNotes() {
+        const dayMeta = DAYS.find((d) => d.key === selectedDayKey);
+        dayHeading.textContent = searchQuery ? 'Search' : (dayMeta ? dayMeta.full : 'Today');
+        notesCount.textContent = `${currentNotes.length} ${currentNotes.length === 1 ? 'note' : 'notes'}`;
+
+        if (currentNotes.length === 0) {
+          notesGrid.innerHTML = '';
+          emptyState.hidden = false;
+          emptyTitle.textContent = searchQuery ? 'No matching recordings' : 'No recordings';
+          emptySub.textContent = searchQuery ? 'Try another word.' : 'Say “noted” or tap Capture below.';
+          return;
+        }
+
+        emptyState.hidden = true;
+        notesGrid.innerHTML = currentNotes.map((note) => {
+          const cat = CATEGORIES[note.category] || CATEGORIES.idea;
+          const durSec = Math.max(1, Math.round((note.duration_ms || 1000) / 1000));
+          const isPlaying = playingId === note.id;
+          const progress = isPlaying ? Math.min(1, playElapsed / durSec) : 0;
+          const bars = (note.waveform && note.waveform.length) ? note.waveform : [34, 62, 48, 80, 52, 74, 86, 40, 68, 72, 44, 58, 36, 28];
+          const { title, body } = splitTitleAndBody(note.edited_text || note.raw_text);
+
+          const barsHtml = bars.map((h, i) => {
+            const filled = isPlaying && ((i + 1) / bars.length) <= progress + 0.06;
+            return `<span class="wave-bar block w-[3px] rounded-full transition-colors duration-150" style="height:${Math.round(h * 0.23)}px; background-color:${filled ? 'var(--cat-ink)' : 'var(--wave-idle)'};"></span>`;
+          }).join('');
+
+          const playIcon = isPlaying
+            ? `<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>`
+            : `<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>`;
+
+          return `
+            <li>
+              <article class="note-card flex h-full min-h-[188px] flex-col justify-between rounded-[22px] p-5" data-cat="${note.category}" data-id="${note.id}">
+                <div>
+                  <div class="flex items-center justify-between gap-2 mb-3.5">
+                    <div class="flex items-center gap-2.5">
+                      <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full" style="background-color: var(--cat-bg); color: var(--cat-ink);">${cat.svg}</span>
+                      <span class="text-[12.5px] font-semibold" style="color: var(--cat-ink);">${cat.label}</span>
+                    </div>
+                    <time class="tabular text-[12px] font-medium" style="color: var(--ink-muted);">${formatTime(note.started_at)}</time>
+                  </div>
+                  <h2 class="text-[16px] font-semibold tracking-[-0.015em] leading-[1.3]">${escapeHtml(title)}</h2>
+                  ${body ? `<p class="mt-1.5 text-[13.5px] leading-[1.55]" style="color: var(--ink-secondary);">${escapeHtml(body)}</p>` : ''}
+                </div>
+                <div class="mt-5 flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <button type="button" data-action="play" data-id="${note.id}" aria-label="${isPlaying ? 'Pause' : 'Play'} ${escapeHtml(title)}" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-transform hover:scale-105 active:scale-95" style="background-color: var(--bg-recessed); color: var(--ink-primary);">${playIcon}</button>
+                    <div class="flex items-center gap-[3.5px] h-6" aria-hidden="true">${barsHtml}</div>
+                  </div>
+                  <span class="tabular text-[12px] font-medium" style="color: var(--ink-muted);">${isPlaying ? `${formatDuration(playElapsed)} / ${formatDuration(durSec)}` : formatDuration(durSec)}</span>
+                </div>
+              </article>
+            </li>
+          `;
+        }).join('');
+      }
+
+      notesGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action="play"]');
+        if (btn) togglePlay(btn.dataset.id);
+      });
+
+      // Live Tauri backend events
+      if (isTauri && tauriEvent && typeof tauriEvent.listen === 'function') {
+        tauriEvent.listen('note:updated', () => fetchNotes());
+      }
+
+      // Init
+      renderDayStrip();
+      renderFilterChips();
+      renderCaptureCatButtons();
+      loadSettingsAndModels().then(fetchNotes);
+      scrollDayStripToToday(true);
+    })();
+  </script>
+</body>
+</html>

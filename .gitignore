@@ -1,0 +1,12 @@
+/target/
+src-tauri/target/
+src-tauri/gen/
+.noted-data/
+*.wav
+*.db
+*.db-shm
+*.db-wal
+*.part
+.DS_Store
+Thumbs.db
+node_modules/
